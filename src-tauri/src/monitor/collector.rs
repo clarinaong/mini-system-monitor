@@ -13,19 +13,31 @@ pub(super) trait Collector {
 
 pub(super) struct HardwareCollector {
     system: System,
+    #[cfg(not(target_os = "macos"))]
     battery_manager: Option<battery::Manager>,
     previous_cpu_refresh: Option<Duration>,
 }
 
+#[cfg(target_os = "macos")]
+#[path = "battery_macos.rs"]
+mod battery_macos;
+
 impl HardwareCollector {
+    #[cfg(target_os = "macos")]
+    fn read_battery(&mut self) -> Result<Option<BatteryMetrics>, String> {
+        battery_macos::read_battery()
+    }
+
     pub fn new() -> Self {
         Self {
             system: System::new(),
+            #[cfg(not(target_os = "macos"))]
             battery_manager: None,
             previous_cpu_refresh: None,
         }
     }
 
+    #[cfg(not(target_os = "macos"))]
     fn read_battery(&mut self) -> Result<Option<BatteryMetrics>, String> {
         if self.battery_manager.is_none() {
             self.battery_manager =
